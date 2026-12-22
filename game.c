@@ -4,13 +4,50 @@
 #include "battle.h"
 #include "enemies.h"
 #include "game.h"
+#include "i18n.h"
 #include "ui.h"
+#include "version.h"
 
 #define MAP_BUFFER 4096
 
 static void prompt_slot(Game *game, SkillId chosen);
 
+/* -------------------------------------------------------------- language */
+
+static AppState do_language_select(Game *game)
+{
+    int choice = 0;
+    int read;
+
+    (void)game;
+    ui_rule();
+    i18n_printf("THE VAULT v%s\n", THE_VAULT_VERSION);
+    i18n_printf("Choose a language / 选择语言\n");
+    i18n_printf("  1. English\n");
+    i18n_printf("  2. 中文\n");
+
+    read = ui_read_int("> ", &choice);
+    if (read < 0)
+    {
+        return STATE_EXIT;
+    }
+    if (choice == 1)
+    {
+        i18n_set_language(LANGUAGE_EN);
+        return STATE_MAIN_MENU;
+    }
+    if (choice == 2)
+    {
+        i18n_set_language(LANGUAGE_ZH);
+        return STATE_MAIN_MENU;
+    }
+
+    i18n_printf("Please type 1 or 2. / 请输入 1 或 2。\n");
+    return STATE_LANGUAGE;
+}
+
 /* ---------------------------------------------------------------- battle */
+
 
 static void start_battle(Game *game, const Encounter *encounter, int elite)
 {
@@ -24,13 +61,13 @@ static void start_battle(Game *game, const Encounter *encounter, int elite)
     {
         int id = game->battle.enemies[i].enemy_id;
 
-        printf("\n%s%s appears! (HP %d)\n", elite ? "Elite " : "",
-               battle_enemy_name(&game->battle, i), game->battle.enemies[i].hp);
-        printf("It intends to: %s\n", intent_name(game->battle.enemies[i].intent));
+        i18n_printf("\n%s%s appears! (HP %d)\n", elite ? i18n_text("Elite ") : "",
+               i18n_text(battle_enemy_name(&game->battle, i)), game->battle.enemies[i].hp);
+        i18n_printf("It intends to: %s\n", i18n_text(intent_name(game->battle.enemies[i].intent)));
 
         if (bestiary_is_known(&game->bestiary, id))
         {
-            printf("Monster log: you have met this one before.\n");
+            i18n_printf("Monster log: you have met this one before.\n");
         }
     }
 }
@@ -62,7 +99,7 @@ static void drop_potion(Game *game, int elite)
 
     potion = potion_random(&game->rng, tier);
     (void)potions_add(&game->potions, potion);
-    printf("\nThe enemy dropped a %s.\n", potion_name(&potion));
+    i18n_printf("\nThe enemy dropped a %s.\n", i18n_text(potion_name(&potion)));
 }
 
 static void finish_battle(Game *game, int won)
@@ -82,7 +119,7 @@ static void finish_battle(Game *game, int won)
 
     if (won)
     {
-        printf("\nThe room is clear.\n");
+        i18n_printf("\nThe room is clear.\n");
         game->battles_won++;
 
         if (map_current_type(&game->map) == NODE_BOSS)
@@ -106,102 +143,102 @@ static void describe_skill(const SkillDef *def)
     for (int i = 0; i < def->effect_count; i++)
     {
         const SkillEffect *effect = &def->effects[i];
-        const char *sep = first ? "" : ", ";
+        const char *sep = first ? "" : i18n_text(", ");
 
         switch (effect->kind)
         {
             case SE_DAMAGE:
-                printf("%s%d dmg", sep, effect->value);
+                i18n_printf("%s%d dmg", sep, effect->value);
                 if (effect->value2 > 0)
                 {
-                    printf(" (%d if set up)", effect->value2);
+                    i18n_printf(" (%d if set up)", effect->value2);
                 }
                 break;
             case SE_AOE_DAMAGE:
-                printf("%s%d dmg to all", sep, effect->value);
+                i18n_printf("%s%d dmg to all", sep, effect->value);
                 break;
             case SE_RISING:
-                printf("%s%d dmg, +%d per use", sep, effect->value, effect->value);
+                i18n_printf("%s%d dmg, +%d per use", sep, effect->value, effect->value);
                 break;
             case SE_DAMAGE_PER_STACK:
-                printf("%s%d per %s", sep, effect->value, ed_name(effect->debuff));
+                i18n_printf("%s%d per %s", sep, effect->value, i18n_text(ed_name(effect->debuff)));
                 break;
             case SE_CONSUME_STACKS:
-                printf("%s%d per %s (consumes)", sep, effect->value,
-                       ed_name(effect->debuff));
+                i18n_printf("%s%d per %s (consumes)", sep, effect->value,
+                       i18n_text(ed_name(effect->debuff)));
                 break;
             case SE_DAMAGE_FROM_SHIELD:
-                printf("%sdamage = shield", sep);
+                i18n_printf("%sdamage = shield", sep);
                 break;
             case SE_BLOOD_DAMAGE:
-                printf("%sdamage = missing health", sep);
+                i18n_printf("%sdamage = missing health", sep);
                 break;
             case SE_REPEAT_LAST:
-                printf("%srepeat last skill", sep);
+                i18n_printf("%srepeat last skill", sep);
                 break;
             case SE_SHIELD:
-                printf("%sshield %d", sep, effect->value);
+                i18n_printf("%sshield %d", sep, effect->value);
                 break;
             case SE_SHIELD_FROM_DAMAGE:
-                printf("%sshield = damage dealt", sep);
+                i18n_printf("%sshield = damage dealt", sep);
                 break;
             case SE_BLOOD_SHIELD:
-                printf("%sshield = missing health", sep);
+                i18n_printf("%sshield = missing health", sep);
                 break;
             case SE_APPLY_DEBUFF:
-                printf("%s+%d %s", sep,
+                i18n_printf("%s+%d %s", sep,
                        effect->value2 > 0 ? effect->value2 : effect->value,
-                       ed_name(effect->debuff));
+                       i18n_text(ed_name(effect->debuff)));
                 break;
             case SE_MARK_IF_DEBUFFED:
-                printf("%s+%d marks if debuffed", sep, effect->value);
+                i18n_printf("%s+%d marks if debuffed", sep, effect->value);
                 break;
             case SE_ARM_DOUBLE:
-                printf("%sspend a mark: next use doubles", sep);
+                i18n_printf("%sspend a mark: next use doubles", sep);
                 break;
             case SE_COST_DEBUFF:
-                printf("%sspend %d %s", sep, effect->value,
-                       ed_name(effect->debuff));
+                i18n_printf("%sspend %d %s", sep, effect->value,
+                       i18n_text(ed_name(effect->debuff)));
                 break;
             case SE_SPEND_DEBUFF:
-                printf("%sspend %d %s", sep, effect->value,
-                       ed_name(effect->debuff));
+                i18n_printf("%sspend %d %s", sep, effect->value,
+                       i18n_text(ed_name(effect->debuff)));
                 break;
             case SE_ARM_COUNTER:
-                printf("%sarms counter", sep);
+                i18n_printf("%sarms counter", sep);
                 break;
             case SE_GUESS_INTENT:
-                printf("%sguess the next intent: +2 marks", sep);
+                i18n_printf("%sguess the next intent: +2 marks", sep);
                 break;
             case SE_GUARD_HALVE:
-                printf("%shalve damage if vulnerable", sep);
+                i18n_printf("%shalve damage if vulnerable", sep);
                 break;
             case SE_NULLIFY:
-                printf("%sskips target's action", sep);
+                i18n_printf("%sskips target's action", sep);
                 break;
             case SE_PASSIVE_VULN:
-                printf("%s+1 vulnerable each turn", sep);
+                i18n_printf("%s+1 vulnerable each turn", sep);
                 break;
             case SE_BLOCK_NEXT_HIT:
-                printf("%sblock the next hit", sep);
+                i18n_printf("%sblock the next hit", sep);
                 break;
             case SE_THORNS:
-                printf("%s%d thorns this turn", sep, effect->value);
+                i18n_printf("%s%d thorns this turn", sep, effect->value);
                 break;
             case SE_SHIELD_PERSIST:
-                printf("%sshield persists", sep);
+                i18n_printf("%sshield persists", sep);
                 break;
             case SE_FORCE_DEFEND:
-                printf("%sforce a defend", sep);
+                i18n_printf("%sforce a defend", sep);
                 break;
             case SE_SEAL_ABILITY:
-                printf("%sseal their ability", sep);
+                i18n_printf("%sseal their ability", sep);
                 break;
             case SE_NEXT_SKILL_BONUS:
-                printf("%s+%d dmg next skill", sep, effect->value);
+                i18n_printf("%s+%d dmg next skill", sep, effect->value);
                 break;
             case SE_ARM_OVERCHARGE:
-                printf("%sdouble the next skill", sep);
+                i18n_printf("%sdouble the next skill", sep);
                 break;
             default:
                 continue;
@@ -212,12 +249,12 @@ static void describe_skill(const SkillDef *def)
 
     if (skill_has_effect(def, SE_PIERCE))
     {
-        printf(" (pierce)");
+        i18n_printf(" (pierce)");
     }
 
     if (first)
     {
-        printf("no effect");
+        i18n_printf("no effect");
     }
 }
 
@@ -232,34 +269,34 @@ static void show_battle(const Game *game)
     {
         const EnemyUnit *enemy = &battle->enemies[i];
 
-        printf("%c %d. %-14s", (i == target) ? '>' : ' ', i + 1,
-               battle_enemy_name(battle, i));
+        i18n_printf("%c %d. %-14s", (i == target) ? '>' : ' ', i + 1,
+               i18n_text(battle_enemy_name(battle, i)));
 
         if (enemy->hp <= 0)
         {
-            printf("  defeated\n");
+            i18n_printf("  defeated\n");
             continue;
         }
 
-        printf("  HP %d/%d  shield %d  vuln %d  marks %d  weak %d  intent %s\n",
+        i18n_printf("  HP %d/%d  shield %d  vuln %d  marks %d  weak %d  intent %s\n",
                enemy->hp, enemy->max_hp, enemy->shield,
                ed_get(&enemy->debuffs, ED_VULNERABLE),
                ed_get(&enemy->debuffs, ED_MARK),
-               ed_get(&enemy->debuffs, ED_WEAK), intent_name(enemy->intent));
+               ed_get(&enemy->debuffs, ED_WEAK), i18n_text(intent_name(enemy->intent)));
     }
 
-    printf("You   HP %d/%d  shield %d%s%s%s%s%s\n", battle->player->stats.hp,
+    i18n_printf("You   HP %d/%d  shield %d%s%s%s%s%s\n", battle->player->stats.hp,
            battle->player->stats.max_hp, battle->player_shield,
-           battle->guard_halve ? "  (guarded)" : "",
-           battle->mark_guard_ready ? "  (warded)" : "",
-           battle->mark_double_ready ? "  (loaded)" : "",
-           battle->thorns > 0 ? "  (thorns)" : "",
-           battle->overcharge ? "  (overcharged)" : "");
+           battle->guard_halve ? i18n_text("  (guarded)") : "",
+           battle->mark_guard_ready ? i18n_text("  (warded)") : "",
+           battle->mark_double_ready ? i18n_text("  (loaded)") : "",
+           battle->thorns > 0 ? i18n_text("  (thorns)") : "",
+           battle->overcharge ? i18n_text("  (overcharged)") : "");
 
     {
         int shown = 0;
 
-        printf("      debuffs: ");
+        i18n_printf("      debuffs: ");
         for (int d = 1; d < PD_COUNT; d++)
         {
             int stacks = pd_get(&battle->debuffs, (PlayerDebuff)d);
@@ -268,27 +305,27 @@ static void show_battle(const Game *game)
             {
                 continue;
             }
-            printf("%s%s %d", shown ? ", " : "", pd_name((PlayerDebuff)d), stacks);
+            i18n_printf("%s%s %d", shown ? i18n_text(", ") : "", i18n_text(pd_name((PlayerDebuff)d)), stacks);
             shown = 1;
         }
-        printf("%s\n", shown ? "" : "none");
+        i18n_printf("%s\n", shown ? "" : i18n_text("none"));
     }
 
     for (int i = 0; i < game->loadout_count; i++)
     {
         const SkillDef *def = skill_def(game->loadout[i]);
-        printf("  %d. %-15s [%c]  ", i + 1, def->name,
+        i18n_printf("  %d. %-15s [%c]  ", i + 1, i18n_text(def->name),
                def->kind == SKILL_KIND_ATTACK ? 'A'
                : (def->kind == SKILL_KIND_DEFENSE ? 'D' : 'P'));
         describe_skill(def);
         if (battle_skill_locked(battle, i))
         {
-            printf("  (locked)");
+            i18n_printf("  (locked)");
         }
-        printf("\n");
+        i18n_printf("\n");
     }
-    printf("  %d. Potions (%d)\n", game->loadout_count + 1, game->potions.count);
-    printf("  0. Change target\n");
+    i18n_printf("  %d. Potions (%d)\n", game->loadout_count + 1, game->potions.count);
+    i18n_printf("  0. Change target\n");
 }
 
 static AppState do_target_menu(Game *game)
@@ -298,17 +335,17 @@ static AppState do_target_menu(Game *game)
     int read;
 
     ui_rule();
-    printf("Choose a target:\n");
+    i18n_printf("Choose a target:\n");
 
     for (int i = 0; i < battle->enemy_count; i++)
     {
         if (battle->enemies[i].hp > 0)
         {
-            printf("  %d. %s (HP %d)\n", i + 1, battle_enemy_name(battle, i),
+            i18n_printf("  %d. %s (HP %d)\n", i + 1, i18n_text(battle_enemy_name(battle, i)),
                    battle->enemies[i].hp);
         }
     }
-    printf("  0. Back\n");
+    i18n_printf("  0. Back\n");
 
     read = ui_read_int("> ", &choice);
     if (read < 0)
@@ -329,11 +366,11 @@ static AppState do_potion_menu(Game *game)
     int read;
 
     ui_rule();
-    printf("Potions - a free action, and you may drink as many as you like:\n");
+    i18n_printf("Potions - a free action, and you may drink as many as you like:\n");
 
     if (game->potions.count == 0)
     {
-        printf("  (empty)\n");
+        i18n_printf("  (empty)\n");
     }
 
     for (int i = 0; i < game->potions.count; i++)
@@ -342,14 +379,14 @@ static AppState do_potion_menu(Game *game)
 
         int amount = potion_amount(potion);
 
-        printf("  %d. %-24s", i + 1, potion_name(potion));
+        i18n_printf("  %d. %-24s", i + 1, i18n_text(potion_name(potion)));
         if (amount > 0)
         {
-            printf(" %d", amount);
+            i18n_printf(" %d", amount);
         }
-        printf("\n");
+        i18n_printf("\n");
     }
-    printf("  0. Back\n");
+    i18n_printf("  0. Back\n");
 
     read = ui_read_int("> ", &choice);
     if (read < 0)
@@ -363,12 +400,12 @@ static AppState do_potion_menu(Game *game)
 
         if (battle_use_potion(&game->battle, *potion))
         {
-            printf("You use the %s.\n", potion_name(potion));
+            i18n_printf("You use the %s.\n", i18n_text(potion_name(potion)));
             potions_remove_at(&game->potions, choice - 1);
         }
         else
         {
-            printf("That potion has no target.\n");
+            i18n_printf("That potion has no target.\n");
         }
     }
 
@@ -404,7 +441,7 @@ static AppState do_battle(Game *game)
     }
     if (read == 0)
     {
-        printf("Enter a number.\n");
+        i18n_printf("Enter a number.\n");
         return STATE_BATTLE;
     }
     if (choice == 0)
@@ -420,7 +457,7 @@ static AppState do_battle(Game *game)
 
         if (battle_skill_locked(battle, choice - 1))
         {
-            printf("That skill is locked this turn.\n");
+            i18n_printf("That skill is locked this turn.\n");
             return STATE_BATTLE;
         }
 
@@ -428,37 +465,37 @@ static AppState do_battle(Game *game)
 
         if (result.refused)
         {
-            printf("You do not have what this skill needs.\n");
+            i18n_printf("You do not have what this skill needs.\n");
             return STATE_BATTLE;
         }
         if (result.damage > 0)
         {
-            printf("You deal %d damage%s.\n", result.damage,
-                   result.piercing ? " (pierces shield)" : "");
+            i18n_printf("You deal %d damage%s.\n", result.damage,
+                   result.piercing ? i18n_text(" (pierces shield)") : "");
         }
         if (result.bonus > 0)
         {
-            printf("Counter bonus: +%d.\n", result.bonus);
+            i18n_printf("Counter bonus: +%d.\n", result.bonus);
         }
         if (result.shield > 0)
         {
-            printf("You gain %d shield.\n", result.shield);
+            i18n_printf("You gain %d shield.\n", result.shield);
         }
         if (result.nullified)
         {
-            printf("You nullify %s.\n", battle_enemy_name(battle, battle_target_index(battle)));
+            i18n_printf("You nullify %s.\n", i18n_text(battle_enemy_name(battle, battle_target_index(battle))));
         }
         if (result.damage == 0 && result.shield == 0 && !result.refused)
         {
-            printf("Nothing happens.\n");
+            i18n_printf("Nothing happens.\n");
         }
 
         if (skill_has_effect(def, SE_GUESS_INTENT))
         {
             int guess = 1;
 
-            printf("Guess %s's next intent: 1 attack, 2 defend, 3 special\n",
-                   battle_enemy_name(battle, target));
+            i18n_printf("Guess %s's next intent: 1 attack, 2 defend, 3 special\n",
+                   i18n_text(battle_enemy_name(battle, target)));
             read = ui_read_int("> ", &guess);
             if (read < 0)
             {
@@ -474,8 +511,8 @@ static AppState do_battle(Game *game)
         {
             int marks = ed_get(&battle->enemies[target].debuffs, ED_MARK);
 
-            printf("%s carries %d mark%s.\n", battle_enemy_name(battle, target),
-                   marks, marks == 1 ? "" : "s");
+            i18n_printf("%s carries %d mark%s.\n", i18n_text(battle_enemy_name(battle, target)),
+                   marks, marks == 1 ? "" : i18n_text("s"));
         }
     }
     else if (choice == game->loadout_count + 1)
@@ -484,7 +521,7 @@ static AppState do_battle(Game *game)
     }
     else
     {
-        printf("Unknown action.\n");
+        i18n_printf("Unknown action.\n");
         return STATE_BATTLE;
     }
 
@@ -497,7 +534,7 @@ static AppState do_battle(Game *game)
     if (battle->extra_actions > 0)
     {
         battle->extra_actions--;
-        printf("You still have an extra action this turn.\n");
+        i18n_printf("You still have an extra action this turn.\n");
     }
     else
     {
@@ -506,72 +543,72 @@ static AppState do_battle(Game *game)
 
         for (int i = 0; i < count; i++)
         {
-            const char *name = battle_enemy_name(battle, turns[i].enemy_index);
+            const char *name = i18n_text(battle_enemy_name(battle, turns[i].enemy_index));
 
             if (turns[i].stunned)
             {
-                printf("%s is nullified and does nothing.\n", name);
+                i18n_printf("%s is nullified and does nothing.\n", name);
             }
             else if (turns[i].blocked)
             {
-                printf("%s attacks, but the marks swallow the blow.\n", name);
+                i18n_printf("%s attacks, but the marks swallow the blow.\n", name);
             }
             else
             {
                 switch (turns[i].action)
                 {
                     case ACTION_ATTACK:
-                        printf("%s attacks for %d.\n", name, turns[i].damage);
+                        i18n_printf("%s attacks for %d.\n", name, turns[i].damage);
                         break;
                     case ACTION_DEFEND:
                         if (turns[i].shield > 0)
                         {
-                            printf("%s gains %d shield.\n", name, turns[i].shield);
+                            i18n_printf("%s gains %d shield.\n", name, turns[i].shield);
                         }
                         else
                         {
-                            printf("%s defends.\n", name);
+                            i18n_printf("%s defends.\n", name);
                         }
                         break;
                     case ACTION_DEBUFF:
-                        printf("%s curses you.\n", name);
+                        i18n_printf("%s curses you.\n", name);
                         break;
                     case ACTION_ABILITY:
                     default:
                         if (turns[i].phased)
                         {
-                            printf("%s becomes intangible.\n", name);
+                            i18n_printf("%s becomes intangible.\n", name);
                         }
                         else if (turns[i].locked > 0)
                         {
-                            printf("%s locks %d of your skills.\n", name,
+                            i18n_printf("%s locks %d of your skills.\n", name,
                                    turns[i].locked);
                         }
                         else
                         {
-                            printf("%s grows stronger.\n", name);
+                            i18n_printf("%s grows stronger.\n", name);
                         }
                         break;
                 }
 
                 if (turns[i].healed > 0)
                 {
-                    printf("%s regenerates %d.\n", name, turns[i].healed);
+                    i18n_printf("%s regenerates %d.\n", name, turns[i].healed);
                 }
                 if (turns[i].split)
                 {
-                    printf("%s splits into two!\n", name);
+                    i18n_printf("%s splits into two!\n", name);
                 }
                 if (turns[i].debuff_id > 0)
                 {
-                    printf("You are afflicted: %s.\n",
-                           pd_name((PlayerDebuff)turns[i].debuff_id));
+                    i18n_printf("You are afflicted: %s.\n",
+                           i18n_text(pd_name((PlayerDebuff)turns[i].debuff_id)));
                 }
             }
 
             if (turns[i].guess_hit)
             {
-                printf("Cold Read was right: %s gains 2 marks.\n", name);
+                i18n_printf("Cold Read was right: %s gains 2 marks.\n", name);
             }
         }
     }
@@ -604,20 +641,20 @@ static AppState do_map(Game *game)
     count = map_choices(&game->map, choices);
     if (count < 1)
     {
-        printf("No route left.\n");
+        i18n_printf("No route left.\n");
         return STATE_VICTORY;
     }
 
-    printf("\n");
+    i18n_printf("\n");
     map_render(&game->map, buffer, sizeof buffer);
     fputs(buffer, stdout);
 
-    printf("\nNext node (floor %d):\n", game->map.floor + 2);
+    i18n_printf("\nNext node (floor %d):\n", game->map.floor + 2);
     for (int i = 0; i < count; i++)
     {
         NodeType type = (NodeType)game->map.nodes[game->map.floor + 1][choices[i]].type;
-        printf("  %d. column %c - %s\n", i + 1, 'A' + choices[i],
-               map_node_name(type));
+        i18n_printf("  %d. column %c - %s\n", i + 1, 'A' + choices[i],
+               i18n_text(map_node_name(type)));
     }
 
     read = ui_read_int("> ", &pick);
@@ -627,7 +664,7 @@ static AppState do_map(Game *game)
     }
     if (read == 0 || pick < 1 || pick > count)
     {
-        printf("Pick 1-%d.\n", count);
+        i18n_printf("Pick 1-%d.\n", count);
         return STATE_MAP;
     }
 
@@ -664,7 +701,7 @@ static void offer_skills(Game *game, int count)
 
     if (pool_count <= 0)
     {
-        printf("There is nothing new to learn.\n");
+        i18n_printf("There is nothing new to learn.\n");
         return;
     }
     if (count > pool_count)
@@ -694,22 +731,22 @@ static void offer_skills(Game *game, int count)
         }
     }
 
-    printf("Choose a skill (0 to skip):\n");
+    i18n_printf("Choose a skill (0 to skip):\n");
     for (int i = 0; i < offer_count; i++)
     {
         const SkillDef *def = skill_def(offer[i]);
 
-        printf("  %d. %-15s [%c]  ", i + 1, def->name,
+        i18n_printf("  %d. %-15s [%c]  ", i + 1, i18n_text(def->name),
                def->kind == SKILL_KIND_ATTACK ? 'A'
                : (def->kind == SKILL_KIND_DEFENSE ? 'D' : 'P'));
         describe_skill(def);
-        printf("\n");
+        i18n_printf("\n");
     }
 
     read = ui_read_int("> ", &pick);
     if (read < 0 || pick < 1 || pick > offer_count)
     {
-        printf("You pass on the offer.\n");
+        i18n_printf("You pass on the offer.\n");
         return;
     }
 
@@ -722,7 +759,7 @@ static void apply_event_effect(Game *game, const EventEffect *effect, int *begin
     {
         case EE_HEAL:
             player_heal(&game->player, effect->value);
-            printf("You recover %d health.\n", effect->value);
+            i18n_printf("You recover %d health.\n", effect->value);
             break;
 
         case EE_LOSE_HP:
@@ -731,18 +768,18 @@ static void apply_event_effect(Game *game, const EventEffect *effect, int *begin
             {
                 game->player.stats.hp = 0;
             }
-            printf("You lose %d health.\n", effect->value);
+            i18n_printf("You lose %d health.\n", effect->value);
             break;
 
         case EE_GAIN_MAX_HP:
             game->player.stats.max_hp += effect->value;
             player_heal(&game->player, effect->value);
-            printf("Your maximum health rises by %d.\n", effect->value);
+            i18n_printf("Your maximum health rises by %d.\n", effect->value);
             break;
 
         case EE_LOSE_MAX_HP:
             player_pay_blood(&game->player, effect->value);
-            printf("Your maximum health falls by %d.\n", effect->value);
+            i18n_printf("Your maximum health falls by %d.\n", effect->value);
             break;
 
         case EE_GAIN_POTION:
@@ -751,7 +788,7 @@ static void apply_event_effect(Game *game, const EventEffect *effect, int *begin
             Potion potion = potion_random(&game->rng, tier);
 
             (void)potions_add(&game->potions, potion);
-            printf("You gain a %s.\n", potion_name(&potion));
+            i18n_printf("You gain a %s.\n", i18n_text(potion_name(&potion)));
             break;
         }
 
@@ -784,14 +821,14 @@ static AppState run_event(Game *game)
     int i;
 
     ui_rule();
-    printf("EVENT: %s\n", def->name);
-    printf("%s\n", def->text);
+    i18n_printf("EVENT: %s\n", i18n_text(def->name));
+    i18n_printf("%s\n", i18n_text(def->text));
 
     for (i = 0; i < def->option_count; i++)
     {
-        printf("  %d. %s\n", i + 1, def->options[i].label);
+        i18n_printf("  %d. %s\n", i + 1, i18n_text(def->options[i].label));
     }
-    printf("  0. Leave\n");
+    i18n_printf("  0. Leave\n");
 
     read = ui_read_int("> ", &choice);
     if (read < 0)
@@ -800,7 +837,7 @@ static AppState run_event(Game *game)
     }
     if (choice < 1 || choice > def->option_count)
     {
-        printf("You move on.\n");
+        i18n_printf("You move on.\n");
         ui_pause();
         return STATE_MAP;
     }
@@ -817,7 +854,7 @@ static AppState run_event(Game *game)
             break;
         }
 
-        printf("\n%s\n", outcome->text);
+        i18n_printf("\n%s\n", i18n_text(outcome->text));
         for (i = 0; i < outcome->effect_count; i++)
         {
             apply_event_effect(game, &outcome->effects[i], &begin_battle);
@@ -830,7 +867,7 @@ static AppState run_event(Game *game)
             break;
         }
 
-        printf("Continue? 1 yes, 0 no\n");
+        i18n_printf("Continue? 1 yes, 0 no\n");
         read = ui_read_int("> ", &choice);
         if (read < 0 || choice != 1)
         {
@@ -886,9 +923,9 @@ static AppState do_room(Game *game)
 
         case NODE_REST:
             ui_rule();
-            printf("You find a quiet corner to rest.\n");
-            printf("  1. Recover 20%% of your health\n");
-            printf("  2. Raise your max health by 5 and heal 5\n");
+            i18n_printf("You find a quiet corner to rest.\n");
+            i18n_printf("  1. Recover 20%% of your health\n");
+            i18n_printf("  2. Raise your max health by 5 and heal 5\n");
 
             read = ui_read_int("> ", &choice);
             if (read < 0)
@@ -899,12 +936,12 @@ static AppState do_room(Game *game)
             {
                 game->player.stats.max_hp += 5;
                 player_heal(&game->player, 5);
-                printf("You feel tougher.\n");
+                i18n_printf("You feel tougher.\n");
             }
             else
             {
                 player_heal(&game->player, game->player.stats.max_hp / 5);
-                printf("You recover.\n");
+                i18n_printf("You recover.\n");
             }
             ui_pause();
             return STATE_MAP;
@@ -922,10 +959,10 @@ static void prompt_slot(Game *game, SkillId chosen)
     int pick;
     int read;
 
-    printf("\nReplace which slot? (0 to cancel)\n");
+    i18n_printf("\nReplace which slot? (0 to cancel)\n");
     for (int i = 0; i < game->loadout_count; i++)
     {
-        printf("  %d. %s\n", i + 1, skill_def(game->loadout[i])->name);
+        i18n_printf("  %d. %s\n", i + 1, i18n_text(skill_def(game->loadout[i])->name));
     }
 
     read = ui_read_int("> ", &pick);
@@ -935,12 +972,13 @@ static void prompt_slot(Game *game, SkillId chosen)
     }
     if (read == 0 || pick < 1 || pick > game->loadout_count)
     {
-        printf("Kept the current loadout.\n");
+        i18n_printf("Kept the current loadout.\n");
         return;
     }
 
-    printf("Replaced %s with %s.\n", skill_def(game->loadout[pick - 1])->name,
-           skill_def(chosen)->name);
+    i18n_printf("Replaced %s with %s.\n",
+               i18n_text(skill_def(game->loadout[pick - 1])->name),
+               i18n_text(skill_def(chosen)->name));
     game->loadout[pick - 1] = chosen;
 }
 
@@ -957,7 +995,7 @@ static AppState do_reward(Game *game)
 
     if (pool_count == 0)
     {
-        printf("\nNo new skills available.\n");
+        i18n_printf("\nNo new skills available.\n");
         ui_pause();
         return STATE_MAP;
     }
@@ -981,15 +1019,15 @@ static AppState do_reward(Game *game)
     }
 
     ui_rule();
-    printf("Learn a skill (0 to skip):\n");
+    i18n_printf("Learn a skill (0 to skip):\n");
     for (int i = 0; i < offer_count; i++)
     {
         const SkillDef *def = skill_def(offer[i]);
-        printf("  %d. %-15s [%c]  ", i + 1, def->name,
+        i18n_printf("  %d. %-15s [%c]  ", i + 1, i18n_text(def->name),
                def->kind == SKILL_KIND_ATTACK ? 'A'
                : (def->kind == SKILL_KIND_DEFENSE ? 'D' : 'P'));
         describe_skill(def);
-        printf("\n");
+        i18n_printf("\n");
     }
 
     read = ui_read_int("> ", &pick);
@@ -999,7 +1037,7 @@ static AppState do_reward(Game *game)
     }
     if (read == 0 || pick < 1 || pick > offer_count)
     {
-        printf("Skipped.\n");
+        i18n_printf("Skipped.\n");
         return STATE_MAP;
     }
 
@@ -1021,16 +1059,16 @@ static AppState do_bestiary(Game *game)
         const Enemy *enemy = enemy_get(i);
         if (bestiary_is_known(&game->bestiary, i))
         {
-            printf("  %-14s  (met)\n", enemy->name);
+            i18n_printf("  %-14s  (met)\n", i18n_text(enemy->name));
         }
         else
         {
-            printf("  %-14s  ???\n", enemy->name);
+            i18n_printf("  %-14s  ???\n", i18n_text(enemy->name));
         }
     }
 
-    printf("\nDiscovered %d/%d.\n", bestiary_count(&game->bestiary), ENEMY_COUNT);
-    printf("0. Back\n");
+    i18n_printf("\nDiscovered %d/%d.\n", bestiary_count(&game->bestiary), ENEMY_COUNT);
+    i18n_printf("0. Back\n");
 
     int read = ui_read_int("> ", &choice);
     (void)choice;
@@ -1049,9 +1087,11 @@ static AppState do_main_menu(Game *game)
     int read;
 
     ui_title("THE VAULT");
-    printf("1. New run\n");
-    printf("2. Monster log (%d/%d)\n", bestiary_count(&game->bestiary), ENEMY_COUNT);
-    printf("3. Quit\n");
+    i18n_printf("v%s\n", THE_VAULT_VERSION);
+    i18n_printf("1. New run\n");
+    i18n_printf("2. Monster log (%d/%d)\n", bestiary_count(&game->bestiary), ENEMY_COUNT);
+    i18n_printf("3. Quit\n");
+    i18n_printf("4. Language / 语言\n");
 
     read = ui_read_int("> ", &choice);
     if (read < 0)
@@ -1060,7 +1100,7 @@ static AppState do_main_menu(Game *game)
     }
     if (read == 0)
     {
-        printf("Enter a number.\n");
+        i18n_printf("Enter a number.\n");
         return STATE_MAIN_MENU;
     }
 
@@ -1082,7 +1122,7 @@ static AppState do_main_menu(Game *game)
             {
                 game->event_bag[i] = 0;
             }
-            printf("\nVault seed: %u\n", game->map.seed);
+            i18n_printf("\nVault seed: %u\n", game->map.seed);
             game->state = STATE_MAP;
             return STATE_MAP;
 
@@ -1092,8 +1132,11 @@ static AppState do_main_menu(Game *game)
         case 3:
             return STATE_EXIT;
 
+        case 4:
+            return STATE_LANGUAGE;
+
         default:
-            printf("Unknown option.\n");
+            i18n_printf("Unknown option.\n");
             return STATE_MAIN_MENU;
     }
 }
@@ -1101,8 +1144,8 @@ static AppState do_main_menu(Game *game)
 static AppState do_game_over(Game *game)
 {
     ui_rule();
-    printf("You fall in the vault.\n");
-    printf("Battles won %d, monsters %d/%d.\n", game->battles_won,
+    i18n_printf("You fall in the vault.\n");
+    i18n_printf("Battles won %d, monsters %d/%d.\n", game->battles_won,
            bestiary_count(&game->bestiary), ENEMY_COUNT);
     ui_pause();
     return STATE_MAIN_MENU;
@@ -1111,8 +1154,8 @@ static AppState do_game_over(Game *game)
 static AppState do_victory(Game *game)
 {
     ui_rule();
-    printf("The Warden falls. You clear the vault.\n");
-    printf("Battles won %d, monsters %d/%d.\n", game->battles_won,
+    i18n_printf("The Warden falls. You clear the vault.\n");
+    i18n_printf("Battles won %d, monsters %d/%d.\n", game->battles_won,
            bestiary_count(&game->bestiary), ENEMY_COUNT);
     ui_pause();
     return STATE_MAIN_MENU;
@@ -1131,7 +1174,7 @@ void game_init(Game *game, unsigned seed)
     loadout_defaults(game->loadout);
     game->loadout_count = SKILL_SLOTS;
 
-    game->state = STATE_MAIN_MENU;
+    game->state = STATE_LANGUAGE;
     game->battles_won = 0;
 
     for (int i = 0; i < 4; i++)
@@ -1150,6 +1193,9 @@ int game_run(Game *game)
     {
         switch (game->state)
         {
+            case STATE_LANGUAGE:
+                game->state = do_language_select(game);
+                break;
             case STATE_MAIN_MENU:
                 game->state = do_main_menu(game);
                 break;
