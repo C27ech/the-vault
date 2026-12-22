@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "i18n.h"
 #include "ui.h"
 
 int ui_read_int(const char *prompt, int *value)
@@ -47,7 +48,7 @@ void ui_pause(void)
 {
     char line[8];
 
-    printf("\nPress Enter to continue...");
+    printf("%s", i18n_text("\nPress Enter to continue..."));
     fflush(stdout);
     (void)fgets(line, sizeof line, stdin);
 }
@@ -59,5 +60,5 @@ void ui_rule(void)
 
 void ui_title(const char *text)
 {
-    printf("\n=== %s ===\n", text);
+    printf("\n=== %s ===\n", i18n_text(text));
 }
