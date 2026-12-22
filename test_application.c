@@ -13,6 +13,7 @@
 #include "enemies.h"
 #include "enemy_ai.h"
 #include "events.h"
+#include "i18n.h"
 #include "skills.h"
 #include "items.h"
 #include "rng.h"
@@ -1443,6 +1444,32 @@ static void test_events(void)
     }
 }
 
+static void test_i18n(void)
+{
+    i18n_set_language(LANGUAGE_EN);
+    check_true("i18n: English is the default", i18n_language() == LANGUAGE_EN);
+    check_true("i18n: English strings pass through unchanged",
+               strcmp(i18n_text("Strike"), "Strike") == 0);
+    check_true("i18n: an unknown string falls back to English",
+               strcmp(i18n_text("not a game string"), "not a game string") == 0);
+
+    i18n_set_language(LANGUAGE_ZH);
+    check_true("i18n: a skill name is translated",
+               strcmp(i18n_text("Strike"), "打击") == 0);
+    check_true("i18n: the catalogue covers a monster name",
+               strcmp(i18n_text(enemy_get(0)->name), "瘦鼠") == 0);
+    check_true("i18n: the catalogue covers an event name",
+               strcmp(i18n_text(event_get(0)->name), "密封卷轴") == 0);
+    check_true("i18n: translated formats keep their placeholders",
+               strcmp(i18n_text("You gain %d shield.\n"), "你获得 %d 点护盾。\n") == 0);
+    check_true("i18n: the English plural suffix is dropped in Chinese",
+               strcmp(i18n_text("s"), "") == 0);
+
+    i18n_set_language(LANGUAGE_EN);
+    check_true("i18n: switching back restores English",
+               strcmp(i18n_text("Strike"), "Strike") == 0);
+}
+
 int main(void)
 {
     printf("Running The Vault tests\n\n");
@@ -1467,6 +1494,7 @@ int main(void)
     test_encounters();
     test_boss();
     test_events();
+    test_i18n();
 
     printf("\nTests run: %d\n", tests_run);
     printf("Tests failed: %d\n", tests_failed);
