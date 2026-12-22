@@ -12,6 +12,7 @@
 typedef enum
 {
     STATE_MAIN_MENU = 0,
+    STATE_LANGUAGE,
     STATE_MAP,
     STATE_ROOM,
     STATE_BATTLE,
