@@ -1,5 +1,9 @@
 # The Vault
 
+English | [简体中文](README.zh-CN.md)
+
+Version 1.1.0
+
 A turn-based roguelike that runs in a terminal. Every run builds a new
 15-floor vault: you pick a route, fight or avoid what is on it, and win with
 the skills you find and the potions you save. Clear the Vault Warden on the
@@ -14,9 +18,13 @@ make           # build
 make test      # run the automated tests
 ```
 
+On launch you are asked to pick a language: `1` for English, `2` for 中文.
+The choice applies to every screen. You can switch language again at any time
+from the main menu with `4`.
+
 ## How to play
 
-**Main menu** — `1` new run, `2` monster log, `3` quit.
+**Main menu** — `1` new run, `2` monster log, `3` quit, `4` language.
 
 **Map** — the vault is 15 floors by 7 columns with six routes. Type the number
 of a reachable node to move there.
@@ -295,4 +303,4 @@ file to start with an empty log.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT + NO CLAUDE License (MITNC-1.0). See [LICENSE](LICENSE).
