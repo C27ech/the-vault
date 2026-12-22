@@ -7,8 +7,8 @@
 CC := gcc
 CFLAGS := -Wall -Wextra -Wpedantic -std=c11 -g -O0
 
-APP_SRC := main.c game.c ui.c battle.c skills.c enemy_ai.c combat.c character.c items.c map.c bestiary.c rng.c enemies.c status.c events.c
-TEST_SRC := test_application.c battle.c skills.c enemy_ai.c combat.c character.c items.c map.c bestiary.c rng.c enemies.c status.c events.c
+APP_SRC := main.c game.c ui.c i18n.c battle.c skills.c enemy_ai.c combat.c character.c items.c map.c bestiary.c rng.c enemies.c status.c events.c
+TEST_SRC := test_application.c i18n.c battle.c skills.c enemy_ai.c combat.c character.c items.c map.c bestiary.c rng.c enemies.c status.c events.c
 
 .PHONY: all app run test clean
 
