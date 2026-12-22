@@ -1,0 +1,13 @@
+# Build output
+*.o
+dungeon
+tests
+
+# Save data
+bestiary.txt
+
+# macOS
+.DS_Store
+
+# macOS debug symbols
+*.dSYM
